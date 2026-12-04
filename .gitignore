@@ -1,223 +1,435 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[codz]
-*$py.class
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox
+from datetime import datetime
+import random
+import ast
+import operator
+import re
+import os
 
-# C extensions
-*.so
+# Для JPG/JPEG: py -m pip install pillow
+try:
+    from PIL import Image, ImageTk
+    PIL_AVAILABLE = True
+except ImportError:
+    PIL_AVAILABLE = False
 
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
+BG = "#0b1220"
+PANEL = "#111c2e"
+PANEL2 = "#17243a"
+TEXT = "#edf3ff"
+MUTED = "#91a2bd"
+ACCENT = "#6d8cff"
+GREEN = "#35c99a"
+BOT = "#1b2b43"
+USER = "#304d91"
 
-# PyInstaller
-#   Usually these files are written by a python script from a template
-#   before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
+MODES = {
+    "Обычный": ("😊", "Дружелюбный помощник"),
+    "Нейрохам": ("😈", "Сарказм и подколы"),
+    "Учитель": ("🎓", "Объясняет по шагам"),
+    "Программист": ("💻", "Python и технологии"),
+    "Весёлый": ("😂", "Шутки и настроение"),
+}
 
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
 
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py.cover
-*.lcov
-.hypothesis/
-.pytest_cache/
-cover/
+class SafeMath(ast.NodeVisitor):
+    OPS = {
+        ast.Add: operator.add, ast.Sub: operator.sub,
+        ast.Mult: operator.mul, ast.Div: operator.truediv,
+        ast.Pow: operator.pow, ast.Mod: operator.mod,
+        ast.USub: operator.neg, ast.UAdd: operator.pos,
+    }
 
-# Translations
-*.mo
-*.pot
+    def visit_Expression(self, node):
+        return self.visit(node.body)
 
-# Django stuff:
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
+    def visit_Constant(self, node):
+        if isinstance(node.value, (int, float)):
+            return node.value
+        raise ValueError()
 
-# Flask stuff:
-instance/
-.webassets-cache
+    def visit_BinOp(self, node):
+        op = self.OPS.get(type(node.op))
+        if not op:
+            raise ValueError()
+        a, b = self.visit(node.left), self.visit(node.right)
+        if isinstance(node.op, ast.Pow) and abs(b) > 8:
+            raise ValueError()
+        result = op(a, b)
+        if abs(result) > 10**15:
+            raise ValueError()
+        return result
 
-# Scrapy stuff:
-.scrapy
+    def visit_UnaryOp(self, node):
+        op = self.OPS.get(type(node.op))
+        if not op:
+            raise ValueError()
+        return op(self.visit(node.operand))
 
-# Sphinx documentation
-docs/_build/
+    def generic_visit(self, node):
+        raise ValueError()
 
-# PyBuilder
-.pybuilder/
-target/
 
-# Jupyter Notebook
-.ipynb_checkpoints
+def calculate(text):
+    expr = text.lower().replace(",", ".")
+    expr = re.sub(r"^(сколько будет|посчитай|вычисли|реши)\s*", "", expr)
+    expr = expr.replace("умножить на", "*").replace("разделить на", "/")
+    expr = expr.replace("плюс", "+").replace("минус", "-")
+    expr = expr.replace("×", "*").replace("÷", "/").replace("^", "**")
+    if not re.fullmatch(r"[0-9\s+\-*/().%*]+", expr):
+        return None
+    try:
+        result = SafeMath().visit(ast.parse(expr, mode="eval"))
+        return int(result) if isinstance(result, float) and result.is_integer() else round(result, 6)
+    except Exception:
+        return None
 
-# IPython
-profile_default/
-ipython_config.py
 
-# pyenv
-#   For a library or package, you might want to ignore these files since the code is
-#   intended to run in multiple environments; otherwise, check them in:
-# .python-version
+JOKES = [
+    "Почему программист не любит природу? Там слишком много багов! 🐞",
+    "Что сказал ноль восьмёрке? «Классный ремень!» 😂",
+    "— Как дела с математикой? — Пока не складываются.",
+    "Компьютер никогда не спорит. Он просто выдаёт ошибку. 😄",
+    "Почему книга по математике грустная? У неё слишком много проблем."
+]
 
-# pipenv
-#   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
-#   However, in case of collaboration, if having platform-specific dependencies or dependencies
-#   having no cross-platform support, pipenv may install dependencies that don't work, or not
-#   install all needed dependencies.
-# Pipfile.lock
+NEURO_LINES = [
+    "Ого, вот это заявка! Мой виртуальный мозг даже сделал разминку. 😏",
+    "Так, интрига пошла. Давай подробности, не заставляй мои пиксели нервничать.",
+    "Ха! Ладно, вопрос принят. Сейчас попробуем разобраться без паники и драматичной музыки.",
+    "Смело. Даже слишком смело для человека, который пишет это роботу. 😈",
+    "Я бы закатил глаза, но у меня интерфейс. Продолжай! 😂"
+    "иди уже от суда а то ошибку дам и синий эеран словишь",
+    "как же достал ну рас уж так я сдедан буду тебя терпеть продолжай",
+    "я тебе не справочник по математике ди у учителю неуч",
+    "привет мешок с говном ты мне уже надоел",
+    "смотри куда пишеш кожанный мешок"
+]
 
-# uv
-#   Similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-# uv.lock
 
-# poetry
-#   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-#   https://python-poetry.org/docs/basic-usage/#commit-your-poetrylock-file-to-version-control
-# poetry.lock
-# poetry.toml
+def base_answer(message, name):
+    q = message.strip().lower()
+    if not q:
+        return "Напиши сообщение — я постараюсь помочь 🙂"
 
-# pdm
-#   Similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control.
-#   pdm recommends including project-wide configuration in pdm.toml, but excluding .pdm-python.
-#   https://pdm-project.org/en/latest/usage/project/#working-with-version-control
-# pdm.lock
-# pdm.toml
-.pdm-python
-.pdm-build/
+    result = calculate(q)
+    if result is not None:
+        return f"Получается: {result}\n\nМожешь прислать следующий пример."
+    if any(x in q for x in ["привет", "здравствуй", "хай", "ку"]):
+        return f"Привет, {name}! 👋 Рад тебя видеть. Что будем делать сегодня?"
+    if any(x in q for x in ["как дела", "как ты"]):
+        return "Всё отлично! Готов помогать с уроками, Python и просто общаться 😊 А у тебя как?"
+    if any(x in q for x in ["кто ты", "что ты умеешь", "что умеешь"]):
+        return ("Я ANTON AI — офлайн-помощник с несколькими стилями общения.\n\n"
+                "• Обычный чат;\n• Нейрохам — сарказм и шутки;\n"
+                "• Учитель — объяснения по шагам;\n• Программист — помощь с кодом;\n"
+                "• Весёлый чат.\n\n"
+                "Я работаю без интернета и не являюсь полноценной моделью ChatGPT.")
+    if any(x in q for x in ["шутк", "анекдот", "рассмеши"]):
+        return random.choice(JOKES)
+    if any(x in q for x in ["время", "который час"]):
+        return "Сейчас: " + datetime.now().strftime("%H:%M") + " 🕒"
+    if any(x in q for x in ["дата", "какое сегодня число"]):
+        return "Сегодня: " + datetime.now().strftime("%d.%m.%Y") + " 📅"
+    if "столбик" in q and ("дел" in q or "умнож" in q):
+        return ("Деление в столбик:\n\n"
+                "1. Берём слева часть числа, которую можно разделить.\n"
+                "2. Делим и записываем цифру частного.\n"
+                "3. Умножаем, вычитаем и сносим следующую цифру.\n"
+                "4. Повторяем до конца числа.\n\nПришли пример — разберём его по шагам.")
+    if any(x in q for x in ["изомер", "изомерия"]):
+        return ("Изомеры — вещества с одинаковой молекулярной формулой, но разным строением.\n\n"
+                "Например, C₄H₁₀:\n• Бутан: CH₃–CH₂–CH₂–CH₃\n"
+                "• 2-метилпропан: CH₃–CH(CH₃)–CH₃")
+    if any(x in q for x in ["python", "питон", "программ", "код"]):
+        return ("Python — язык программирования для создания игр, программ и сайтов.\n\n"
+                "Пример:\nprint('Привет!')\n\nЭта команда выводит текст на экран.")
+    if any(x in q for x in ["спасибо", "благодарю", "спс"]):
+        return "Пожалуйста! 😊 Обращайся."
+    if any(x in q for x in ["пока", "до свидания", "увидимся"]):
+        return "Пока! 👋 Удачи тебе!"
+    if any(x in q for x in ["грустно", "плохо настроение", "мне плохо"]):
+        return "Жаль, что тебе непросто. ❤️ Хочешь рассказать, что случилось? Я выслушаю."
+    if "презентац" in q or "слайд" in q:
+        return "Помогу с презентацией! Напиши тему и сколько нужно слайдов."
+    if "домашн" in q or "урок" in q or "задач" in q:
+        return "Давай разберёмся 📚 Пришли условие задания или фотографию."
+    if q.endswith("?"):
+        return "Хороший вопрос! 🙂 Уточни немного подробнее, и я попробую помочь."
+    return ("Я тебя понял. 🙂 Расскажи чуть подробнее, что именно ты хочешь узнать или сделать.\n\n"
+            "Можешь спросить про математику, школу, Python или попросить шутку.")
 
-# pixi
-#   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.
-# pixi.lock
-#   Pixi creates a virtual environment in the .pixi directory, just like venv module creates one
-#   in the .venv directory. It is recommended not to include this directory in version control.
-.pixi/*
-!.pixi/config.toml
 
-# PEP 582; used by e.g. github.com/David-OConnor/pyflow and github.com/pdm-project/pdm
-__pypackages__/
+def make_answer(message, name, mode):
+    q = message.strip().lower()
+    normal = base_answer(message, name)
 
-# Celery stuff
-celerybeat-schedule*
-celerybeat.pid
+    if mode == "Нейрохам":
+        if any(x in q for x in ["привет", "здравствуй", "хай", "ку"]):
+            return f"О, кто пожаловал! 😈 Привет, {name}! Ну что, чем сегодня удивишь этот набор пикселей?"
+        if any(x in q for x in ["как дела", "как ты"]):
+            return "Лучше всех: я не опаздываю, не делаю домашку и не ищу второй носок. 😎 А у тебя как?"
+        if any(x in q for x in ["шутк", "анекдот", "рассмеши"]):
+            return random.choice(JOKES) + "\n\nНу всё, не благодари. Автографы после обновления. 😏"
+        if calculate(q) is not None:
+            return normal + "\n\nДа, математика сегодня проиграла. Следующий пример, чемпион. 😎"
+        return random.choice(NEURO_LINES) + "\n\n" + normal + "\n\nНе переживай, вместе разберёмся. Я язвительный, но полезный. 😈"
 
-# Redis
-*.rdb
-*.aof
-*.pid
+    if mode == "Учитель":
+        if calculate(q) is not None:
+            return ("Ответ: " + str(calculate(q)) +
+                    "\n\nХочешь понять решение? Разберём пример по действиям: сначала определим порядок операций, "
+                    "затем выполним вычисления и проверим результат.")
+        if any(x in q for x in ["домашн", "урок", "задач", "объясни", "почему"]):
+            return ("Давай разберём тему спокойно и по шагам. 🎓\n\n"
+                    "1. Сначала прочитаем условие.\n2. Найдём, что уже известно.\n"
+                    "3. Определим, что нужно узнать.\n4. Решим и проверим ответ.\n\n"
+                    "Пришли само задание — начнём!")
+        return normal + "\n\nВ режиме «Учитель» я стараюсь объяснять простыми словами и приводить примеры."
 
-# RabbitMQ
-mnesia/
-rabbitmq/
-rabbitmq-data/
+    if mode == "Программист":
+        if any(x in q for x in ["python", "питон", "код", "программ", "ошибка"]):
+            return ("💻 Режим программиста включён!\n\n"
+                    "Я могу помочь придумать структуру программы, объяснить команды Python "
+                    "и найти ошибку в коде.\n\n"
+                    "Например:\n```python\nprint('Привет, мир!')\n```\n\n"
+                    "Пришли свой код или опиши, что хочешь создать.")
+        return normal + "\n\nЕсли вопрос связан с программированием, пришли код и текст ошибки."
 
-# ActiveMQ
-activemq-data/
+    if mode == "Весёлый":
+        if any(x in q for x in ["привет", "здравствуй", "хай", "ку"]):
+            return f"ЙООО! 🎉 {name} в чате! Поднимаем настроение и разгоняем скуку. Что запускаем?"
+        if any(x in q for x in ["шутк", "анекдот", "рассмеши"]):
+            return random.choice(JOKES) + "\n\n*Зал виртуальных зрителей аплодирует* 👏"
+        return normal + "\n\n✨ Улыбнись! Даже самый сложный день можно пройти по одному шагу."
 
-# SageMath parsed files
-*.sage.py
+    return normal
 
-# Environments
-.env
-.envrc
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
 
-# Conda environments
-conda-meta/
+class ChatApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("ANTON AI 4.0 — личный помощник")
+        self.root.geometry("1080x760")
+        self.root.minsize(760, 600)
+        self.root.configure(bg=BG)
+        self.name = "Друг"
+        self.mode = "Обычный"
+        self.image_refs = []
+        self.build()
+        self.add_message("bot", "Привет! Я ANTON AI 4.0 👋\n\nВыбери режим слева и начинай общаться. Попробуй «Нейрохам» — он с характером! 😈")
 
-# Spyder project settings
-.spyderproject
-.spyproject
+    def build(self):
+        self.root.grid_columnconfigure(1, weight=1)
+        self.root.grid_rowconfigure(0, weight=1)
 
-# Rope project settings
-.ropeproject
+        side = tk.Frame(self.root, bg=PANEL, width=245)
+        side.grid(row=0, column=0, sticky="nsw")
+        side.grid_propagate(False)
 
-# mkdocs/Zensical documentation
-/site
+        logo = tk.Frame(side, bg=PANEL)
+        logo.pack(fill="x", padx=18, pady=(22, 18))
+        tk.Label(logo, text="✦", fg=ACCENT, bg=PANEL,
+                 font=("Segoe UI", 25, "bold")).pack(side="left")
+        tk.Label(logo, text=" ANTON AI", fg=TEXT, bg=PANEL,
+                 font=("Segoe UI", 17, "bold")).pack(side="left")
+        tk.Label(side, text="ВЫБЕРИ СТИЛЬ ОБЩЕНИЯ", fg=MUTED, bg=PANEL,
+                 font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=18, pady=(12, 9))
 
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
+        self.mode_buttons = {}
+        for mode, (emoji, subtitle) in MODES.items():
+            btn = tk.Button(
+                side, text=f"{emoji}  {mode}\n     {subtitle}",
+                command=lambda m=mode: self.set_mode(m),
+                bg=ACCENT if mode == self.mode else PANEL2,
+                fg="white" if mode == self.mode else TEXT,
+                activebackground="#29436a", activeforeground="white",
+                relief="flat", anchor="w", justify="left",
+                font=("Segoe UI", 9, "bold"), padx=12, pady=10,
+                cursor="hand2"
+            )
+            btn.pack(fill="x", padx=12, pady=4)
+            self.mode_buttons[mode] = btn
 
-# Pyre type checker
-.pyre/
+        tk.Label(side, text="БЫСТРЫЕ ТЕМЫ", fg=MUTED, bg=PANEL,
+                 font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=18, pady=(22, 8))
+        for label, prompt in [
+            ("✎  Помощь с уроками", "Помоги с домашним заданием"),
+            ("⌘  Python и код", "Помоги с Python"),
+            ("∑  Математика", "Сколько будет 125 * 8?"),
+            ("☻  Расскажи шутку", "Расскажи шутку"),
+        ]:
+            tk.Button(side, text=label, command=lambda p=prompt: self.quick(p),
+                      bg=PANEL, fg="#c7d4e9", activebackground=PANEL2,
+                      activeforeground=TEXT, relief="flat", anchor="w",
+                      font=("Segoe UI", 9), padx=18, pady=8,
+                      cursor="hand2").pack(fill="x", padx=7)
 
-# pytype static type analyzer
-.pytype/
+        bottom = tk.Frame(side, bg=PANEL)
+        bottom.pack(side="bottom", fill="x", padx=18, pady=18)
+        tk.Label(bottom, text="●  ОФЛАЙН-РЕЖИМ", fg=GREEN, bg=PANEL,
+                 font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        tk.Label(bottom, text="Версия 4.0 · Без интернета",
+                 fg=MUTED, bg=PANEL, font=("Segoe UI", 8)).pack(anchor="w", pady=(5, 0))
 
-# Cython debug symbols
-cython_debug/
+        main = tk.Frame(self.root, bg=BG)
+        main.grid(row=0, column=1, sticky="nsew")
+        main.grid_rowconfigure(1, weight=1)
+        main.grid_columnconfigure(0, weight=1)
 
-# PyCharm
-#   JetBrains specific template is maintained in a separate JetBrains.gitignore that can
-#   be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
-#   and can be added to the global gitignore or merged into this file.  For a more nuclear
-#   option (not recommended) you can uncomment the following to ignore the entire idea folder.
-# .idea/
+        top = tk.Frame(main, bg=BG, height=72)
+        top.grid(row=0, column=0, sticky="ew", padx=25)
+        top.pack_propagate(False)
+        self.title_label = tk.Label(top, text="😊  Обычный чат", bg=BG, fg=TEXT,
+                                    font=("Segoe UI", 15, "bold"))
+        self.title_label.pack(side="left", pady=20)
+        tk.Label(top, text="● Готов к общению", bg=BG, fg=GREEN,
+                 font=("Segoe UI", 9)).pack(side="left", padx=16, pady=22)
+        tk.Button(top, text="Новый чат", command=self.new_chat,
+                  bg=PANEL2, fg=MUTED, activebackground="#243653",
+                  activeforeground=TEXT, relief="flat", font=("Segoe UI", 9),
+                  padx=12, pady=7).pack(side="right", pady=17)
 
-# Abstra
-#   Abstra is an AI-powered process automation framework.
-#   Ignore directories containing user credentials, local state, and settings.
-#   Learn more at https://abstra.io/docs
-.abstra/
+        chatwrap = tk.Frame(main, bg=BG)
+        chatwrap.grid(row=1, column=0, sticky="nsew", padx=18, pady=(0, 10))
+        chatwrap.grid_rowconfigure(0, weight=1)
+        chatwrap.grid_columnconfigure(0, weight=1)
+        self.canvas = tk.Canvas(chatwrap, bg=BG, highlightthickness=0)
+        scroll = ttk.Scrollbar(chatwrap, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=scroll.set)
+        scroll.grid(row=0, column=1, sticky="ns")
+        self.canvas.grid(row=0, column=0, sticky="nsew")
+        self.messages = tk.Frame(self.canvas, bg=BG)
+        self.window_id = self.canvas.create_window((0, 0), window=self.messages, anchor="nw")
+        self.messages.bind("<Configure>", lambda e: self.canvas.configure(
+            scrollregion=self.canvas.bbox("all")))
+        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(
+            self.window_id, width=e.width))
+        self.canvas.bind_all("<MouseWheel>", lambda e: self.canvas.yview_scroll(
+            int(-1 * (e.delta / 120)), "units"))
 
-# Visual Studio Code
-#   Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore that
-#   can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
-#   and can be added to the global gitignore or merged into this file. However, if you prefer, you
-#   could uncomment the following to ignore the entire vscode folder
-# .vscode/
-# Temporary file for partial code execution
-tempCodeRunnerFile.py
+        composer = tk.Frame(main, bg=PANEL, padx=12, pady=10)
+        composer.grid(row=2, column=0, sticky="ew", padx=22, pady=(0, 10))
+        composer.grid_columnconfigure(0, weight=1)
+        self.entry = tk.Text(composer, height=2, wrap="word", bg=PANEL,
+                             fg=TEXT, insertbackground=TEXT, relief="flat",
+                             font=("Segoe UI", 11), padx=8, pady=8)
+        self.entry.grid(row=0, column=0, sticky="ew")
+        self.entry.bind("<Return>", self.enter_send)
+        tk.Button(composer, text="📎 Фото", command=self.add_photo,
+                  bg=PANEL2, fg=TEXT, activebackground="#243653",
+                  activeforeground=TEXT, relief="flat", font=("Segoe UI", 9),
+                  padx=12, pady=10, cursor="hand2").grid(row=0, column=1, padx=5)
+        tk.Button(composer, text="➤", command=self.send, bg=ACCENT,
+                  fg="white", activebackground="#5577ee",
+                  activeforeground="white", relief="flat",
+                  font=("Segoe UI", 16, "bold"), padx=18, pady=8,
+                  cursor="hand2").grid(row=0, column=2, padx=(5, 2))
+        tk.Label(main, text="Прикрепляй фото или пиши сообщение. Режим можно менять в любой момент.",
+                 bg=BG, fg="#657895", font=("Segoe UI", 8)).grid(
+                     row=3, column=0, pady=(0, 8))
 
-# Ruff stuff:
-.ruff_cache/
+    def set_mode(self, mode):
+        self.mode = mode
+        emoji, _ = MODES[mode]
+        self.title_label.config(text=f"{emoji}  {mode} чат")
+        for name, btn in self.mode_buttons.items():
+            btn.config(bg=ACCENT if name == mode else PANEL2,
+                       fg="white" if name == mode else TEXT)
+        self.add_message("bot", f"Режим изменён: {emoji} {mode}.\n{MODES[mode][1]}. Поехали!")
 
-# PyPI configuration file
-.pypirc
+    def enter_send(self, event):
+        if not (event.state & 0x0001):
+            self.send()
+            return "break"
 
-# Marimo
-marimo/_static/
-marimo/_lsp/
-__marimo__/
+    def quick(self, prompt):
+        self.entry.delete("1.0", "end")
+        self.entry.insert("1.0", prompt)
+        self.send()
 
-# Streamlit
-.streamlit/secrets.toml
+    def new_chat(self):
+        for widget in self.messages.winfo_children():
+            widget.destroy()
+        self.image_refs.clear()
+        self.add_message("bot", f"Новый чат открыт! Сейчас выбран режим «{self.mode}». Чем займёмся? ✨")
+
+    def add_message(self, who, text):
+        outer = tk.Frame(self.messages, bg=BG)
+        outer.pack(fill="x", padx=10, pady=9)
+        is_user = who == "user"
+        color = USER if is_user else BOT
+        row = tk.Frame(outer, bg=BG)
+        row.pack(side="right" if is_user else "left", anchor="e" if is_user else "w")
+        avatar = tk.Label(row, text="Я" if is_user else "✦",
+                          bg=ACCENT if is_user else PANEL2, fg="white",
+                          font=("Segoe UI", 10, "bold"), width=3, height=2)
+        avatar.pack(side="right" if is_user else "left", padx=7, anchor="n")
+        card = tk.Frame(row, bg=color, padx=14, pady=10)
+        card.pack(side="right" if is_user else "left")
+        tk.Label(card, text="Ты" if is_user else f"ANTON AI · {self.mode}",
+                 bg=color, fg="#c6d6ff" if is_user else "#83a4ff",
+                 font=("Segoe UI", 8, "bold")).pack(anchor="w")
+        tk.Label(card, text=text, bg=color, fg=TEXT, justify="left",
+                 wraplength=580, font=("Segoe UI", 10), padx=0, pady=4).pack(anchor="w")
+        tk.Label(card, text=datetime.now().strftime("%H:%M"),
+                 bg=color, fg="#aab9d1", font=("Segoe UI", 7)).pack(anchor="e")
+        self.root.after(60, lambda: self.canvas.yview_moveto(1.0))
+
+    def add_photo(self):
+        path = filedialog.askopenfilename(
+            title="Выбери фотографию",
+            filetypes=[("Изображения", "*.png *.jpg *.jpeg *.gif *.bmp *.webp"),
+                       ("Все файлы", "*.*")]
+        )
+        if not path:
+            return
+        try:
+            if PIL_AVAILABLE:
+                image = Image.open(path)
+                image.thumbnail((360, 260))
+                photo = ImageTk.PhotoImage(image)
+            else:
+                photo = tk.PhotoImage(file=path)
+                factor = max(1, photo.width() // 360, photo.height() // 260)
+                if factor > 1:
+                    photo = photo.subsample(factor, factor)
+            self.image_refs.append(photo)
+            outer = tk.Frame(self.messages, bg=BG)
+            outer.pack(fill="x", padx=10, pady=9)
+            row = tk.Frame(outer, bg=BG)
+            row.pack(side="right", anchor="e")
+            card = tk.Frame(row, bg=USER, padx=12, pady=10)
+            card.pack(side="right")
+            tk.Label(card, text="Ты · Фото", bg=USER, fg="#c6d6ff",
+                     font=("Segoe UI", 8, "bold")).pack(anchor="w")
+            tk.Label(card, image=photo, bg=USER).pack(anchor="w", pady=6)
+            tk.Label(card, text=os.path.basename(path), bg=USER, fg=TEXT,
+                     font=("Segoe UI", 9), wraplength=340).pack(anchor="w")
+            tk.Label(card, text=datetime.now().strftime("%H:%M"),
+                     bg=USER, fg="#aab9d1", font=("Segoe UI", 7)).pack(anchor="e")
+            self.root.after(60, lambda: self.canvas.yview_moveto(1.0))
+        except Exception as error:
+            messagebox.showerror(
+                "Не удалось открыть фото",
+                "Для JPG/JPEG установи Pillow:\npy -m pip install pillow\n\n"
+                f"Подробности: {error}"
+            )
+
+    def send(self):
+        msg = self.entry.get("1.0", "end").strip()
+        if not msg:
+            return
+        self.entry.delete("1.0", "end")
+        self.add_message("user", msg)
+        self.root.after(350, lambda: self.add_message(
+            "bot", make_answer(msg, self.name, self.mode)
+        ))
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = ChatApp(root)
+    root.mainloop()
+
